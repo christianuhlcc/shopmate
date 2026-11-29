@@ -6,12 +6,21 @@
 
 locals {
   logbook_fqdn       = "logbook.${var.zone_name}"
+  mcp_fqdn           = "mcp.${var.zone_name}" # personal MCP server (garmin repo, personal-mcp/), same instance and nginx
   logbook_ssm_prefix = "/garmin/prod"
 }
 
 resource "aws_route53_record" "logbook" {
   zone_id = data.aws_route53_zone.app.zone_id
   name    = local.logbook_fqdn
+  type    = "A"
+  ttl     = 300
+  records = [aws_eip.app.public_ip]
+}
+
+resource "aws_route53_record" "mcp" {
+  zone_id = data.aws_route53_zone.app.zone_id
+  name    = local.mcp_fqdn
   type    = "A"
   ttl     = 300
   records = [aws_eip.app.public_ip]
@@ -106,6 +115,12 @@ resource "aws_ssm_parameter" "logbook_domain" {
   name  = "${local.logbook_ssm_prefix}/DOMAIN"
   type  = "String"
   value = local.logbook_fqdn
+}
+
+resource "aws_ssm_parameter" "mcp_domain" {
+  name  = "${local.logbook_ssm_prefix}/MCP_DOMAIN"
+  type  = "String"
+  value = local.mcp_fqdn
 }
 
 resource "aws_ssm_parameter" "logbook_bucket" {
